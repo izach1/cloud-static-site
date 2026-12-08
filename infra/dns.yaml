@@ -11,6 +11,12 @@ Parameters:
   DomainName:
     Type: String
     Description: The domain you bought, without www (for example example.com).
+  CertValidationName:
+    Type: String
+    Description: Name of the ACM DNS validation CNAME (from describe-certificate).
+  CertValidationValue:
+    Type: String
+    Description: Value of the ACM DNS validation CNAME.
 
 Resources:
   HostedZone:
@@ -25,6 +31,19 @@ Resources:
       Name: !Ref DomainName
       HostedZoneConfig:
         Comment: !Sub "Public zone for ${DomainName} (static site)"
+  CertValidationRecord:
+    Type: AWS::Route53::RecordSet
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Proves domain ownership to ACM for the CloudFront certificate.
+        must: Keep permanently. ACM re-checks it to renew the certificate automatically.
+    Properties:
+      HostedZoneId: !Ref HostedZone
+      Name: !Ref CertValidationName
+      Type: CNAME
+      TTL: "300"
+      ResourceRecords:
+        - !Ref CertValidationValue
 
 Outputs:
   HostedZoneId:
