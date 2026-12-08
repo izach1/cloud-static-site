@@ -159,5 +159,4 @@ aws cloudformation deploy --template-file infra/template.yaml --stack-name stati
 **Takeaway:** When IAM says no, find the denied call in CloudTrail. It shows exactly who asked.
 
 ## Next steps
-- Parameters file for the site stack (so redeploys can't drop the domain)
 - CloudFront access logging
