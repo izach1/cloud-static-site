@@ -1,4 +1,6 @@
 # Static Website on AWS (S3 + CloudFront)
+![Lint templates](https://github.com/izach1/cloud-static-site/actions/workflows/lint.yml/badge.svg)
+![Deploy](https://github.com/izach1/cloud-static-site/actions/workflows/deploy.yml/badge.svg)
 
 Live: https://isaacbuilds.dev
 
