@@ -14,7 +14,6 @@ flowchart LR
 ```
 
 ## Design decisions
-<!-- One or two sentences each, in your words. Ideas: -->
 **Privately hosting vs S3 website hosting**
 - **Why:** S3 website hosting requires making the bucket public (turning off Block Public Access), and it's HTTP only.
 - **Trade-off:** There are more resources that need to be setup before the website can be served such as the OAC, distribution, and policy settings.
@@ -74,7 +73,7 @@ aws cloudfront create-invalidation --distribution-id <DistributionId> --paths "/
 
 **Fix:** I uploaded the new index to the s3 bucket and invalidated the distribution so it would update to the new index.html
 
-**Takeaway:** Check that the index file had the correct code before uploading to aws
+**Takeaway:** When a page looks wrong, check the status code and cache headers before assuming the code is the problem. CloudFront serves cached copies until you invalidate them.
 
 
 ## Next steps

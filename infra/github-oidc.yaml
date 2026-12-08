@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Lets GitHub Actions in one repository deploy the static site's files using
+  short-lived OIDC credentials. No long-lived AWS keys.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloidformation@3
+
+Parameters:
+  GitHubRepo:
+    Type: String
+    Description: The only repository allowed to deploy (owner/repo).
+  BucketName:
+    Type: String
+    Description: Site bucket (BucketName output of the static site stack).
+  DistributionId:
+    Type: String
+    Description: CloudFront distribution (DistributionId output of the static-site stack).
+
+Resources:
+  GitHubOIDCProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Assumed by GitHub Actions to upload site files and clear the CDN cache.
+        must: Trust only the main branch of GitHubRepo. No infrastructure permissions.
+    Properties:
+      Description: GitHub Actions deploy role for the static site (files only).
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOIDCProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub "repo:${GitHubRepo}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: deploy-site-files
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ListSiteBucket
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:aws:s3:::${BucketName}
+              - Sid: WriteSiteFiles
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub arn:aws:s3:::${BucketName}/*
+              - Sid: ClearCache
+                Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+
+Outputs:
+  DeployRoleArn:
+    Description: Role ARN for the GitHub Actions workflow.
+    Value: !GetAtt DeployRole.Arn
