@@ -1,16 +1,17 @@
 # Static Website on AWS (S3 + CloudFront)
 
-Live: https://d3mayay26j9io0.cloudfront.net
+Live: https://isaacbuilds.dev
 
-A static site served over HTTPS from a **private** S3 bucket through CloudFront,
-defined entirely in CloudFormation and deployed automatically by GitHub Actions
-using OIDC (no stored AWS keys).
+A static site served over HTTPS on a custom domain from a **private** S3 bucket through CloudFront. Everything (bucket, CDN, DNS, deploy role) is defined in CloudFormation and deployed automatically by GitHub Actions using OIDC (no stored AWS keys).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U[Browser] -- HTTPS --> CF[CloudFront<br/>cache + security headers]
+    U[Browser] -- "isaacbuilds.dev" --> R53[Route 53<br/>alias records]
+    R53 --> CF
+    U -- "HTTPS (TLS 1.2+)" --> CF[CloudFront<br/>cache + security headers]
+    ACM[ACM certificate<br/>us-east-1] -.-> CF
     CF -- "signed request (OAC)" --> S3[(S3 bucket<br/>private, encrypted)]
     GH[GitHub Actions<br/>push to main] -- "sync files<br/>(OIDC role)" --> S3
     GH -. "invalidate cache" .-> CF
@@ -44,6 +45,18 @@ Every push to main that changes `site/` runs a GitHub Actions workflow. It gets 
 **Deploy role can't change infrastructure**
 - **Why:** The deploy role is limited to syncing files and invalidating the cache to minimize the blast radius if the workflow were compromised. It cannot modify the infrastructure itself, which is a best practice for least privilege.
 - **Trade-off:** Any changes to the CloudFormation templates must be deployed manually, which adds an extra step to the deployment process but ensures that infrastructure changes are deliberate and controlled.
+
+**Certificate is the only resource in us-east-1**
+- **Why:** Since CloudFront requires SSL/TLS certificates to be in the us-east-1 region, the certificate must be created there. Since the project only allows resources in us-east-2, it's the one exception to the project's us-east-2-only rule.
+- **Trade-off:** The certificate is managed outside of the main CloudFormation stack, which means that it requires separate handling for creation, validation, and deletion. 
+
+**Wildcard certificate (`isaacbuilds.dev` + `*.isaacbuilds.dev`)**
+- **Why:** The wildcard covers `www` and any future subdomain one level deep
+  (like `blog.isaacbuilds.dev`) without requesting a new certificate. The bare
+  domain is listed separately because a wildcard doesn't cover it. Both names
+  share the same DNS validation record, so one record validates the whole
+  certificate.
+- **Trade-off:** The certificate vouches for any subdomain, not just the ones I run. Larger organizations often list each name to keep that trust narrow. ACM never lets the private key leave AWS, so the risk is low for a personal site.
 
 ## Deploy it yourself
 Requires the AWS CLI, logged in to your AWS project.
@@ -87,6 +100,26 @@ aws cloudformation deploy --template-file infra/github-oidc.yaml --stack-name st
 Then set the repository variables `AWS_ROLE_ARN` (the `DeployRoleArn` output), `SITE_BUCKET` and `DISTRIBUTION_ID`
 with `gh variable set`. After that, every push to `main` that changes `site/` deploys the site and clears the cache.
 
+**6. (Optional) Use your own domain.** Create a hosted zone and point your registrar's name servers at the `NameServers` output:
+
+```
+aws cloudformation deploy --template-file infra/dns.yaml --stack-name static-site-dns --region us-east-2 --parameter-overrides DomainName=<domain> CertValidationName=<name> CertValidationValue=<value>
+```
+
+Request a certificate in **us-east-1** (CloudFront only accepts certificates from there),
+then put its DNS validation record into the command above and redeploy:
+
+```
+aws acm request-certificate --region us-east-1 --domain-name <domain> --subject-alternative-names "*.<domain>" --validation-method DNS
+aws acm describe-certificate --region us-east-1 --certificate-arn <arn> --query "Certificate.DomainValidationOptions[0].ResourceRecord"
+```
+
+After the certificate shows `ISSUED`, redeploy the site stack with the domain:
+
+```
+aws cloudformation deploy --template-file infra/template.yaml --stack-name static-site --region us-east-2 --parameter-overrides DomainName=<domain> CertificateArn=<arn> HostedZoneId=<HostedZoneId>
+```
+
 ## What I learned / a bug I fixed
 ### Index page said "404" with a 200 status
 
@@ -112,5 +145,5 @@ with `gh variable set`. After that, every push to `main` that changes `site/` de
 **Takeaway:** When IAM says no, find the denied call in CloudTrail. It shows exactly who asked.
 
 ## Next steps
-- Custom domain with an ACM certificate
+- Parameters file for the site stack (so redeploys can't drop the domain)
 - CloudFront access logging
