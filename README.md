@@ -2,14 +2,14 @@
 
 Live: https://isaacbuilds.dev
 
-A static site served over HTTPS on a custom domain from a **private** S3 bucket through CloudFront. Everything (bucket, CDN, DNS, deploy role) is defined in CloudFormation and deployed automatically by GitHub Actions using OIDC (no stored AWS keys).
+A static site served over HTTPS on a custom domain from a **private** S3 bucket through CloudFront. Everything except the certificate (bucket, CDN, DNS, deploy role) is defined in CloudFormation and deployed automatically by GitHub Actions using OIDC (no stored AWS keys).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     U[Browser] -- "isaacbuilds.dev" --> R53[Route 53<br/>alias records]
-    R53 --> CF
+    R53 -. "returns CloudFront IPs" .-> CF
     U -- "HTTPS (TLS 1.2+)" --> CF[CloudFront<br/>cache + security headers]
     ACM[ACM certificate<br/>us-east-1] -.-> CF
     CF -- "signed request (OAC)" --> S3[(S3 bucket<br/>private, encrypted)]
@@ -47,7 +47,7 @@ Every push to main that changes `site/` runs a GitHub Actions workflow. It gets 
 - **Trade-off:** Any changes to the CloudFormation templates must be deployed manually, which adds an extra step to the deployment process but ensures that infrastructure changes are deliberate and controlled.
 
 **Certificate is the only resource in us-east-1**
-- **Why:** Since CloudFront requires SSL/TLS certificates to be in the us-east-1 region, the certificate must be created there. Since the project only allows resources in us-east-2, it's the one exception to the project's us-east-2-only rule.
+- **Why:** Since CloudFront requires SSL/TLS certificates to be in the us-east-1 region, the certificate must be created there. Everything else stays in us-east-2, which is the only Region my AWS project allows.
 - **Trade-off:** The certificate is managed outside of the main CloudFormation stack, which means that it requires separate handling for creation, validation, and deletion. 
 
 **Wildcard certificate (`isaacbuilds.dev` + `*.isaacbuilds.dev`)**
@@ -100,21 +100,35 @@ aws cloudformation deploy --template-file infra/github-oidc.yaml --stack-name st
 Then set the repository variables `AWS_ROLE_ARN` (the `DeployRoleArn` output), `SITE_BUCKET` and `DISTRIBUTION_ID`
 with `gh variable set`. After that, every push to `main` that changes `site/` deploys the site and clears the cache.
 
-**6. (Optional) Use your own domain.** Create a hosted zone and point your registrar's name servers at the `NameServers` output:
+**6. (Optional) Use your own domain.**
 
-```
-aws cloudformation deploy --template-file infra/dns.yaml --stack-name static-site-dns --region us-east-2 --parameter-overrides DomainName=<domain> CertValidationName=<name> CertValidationValue=<value>
-```
-
-Request a certificate in **us-east-1** (CloudFront only accepts certificates from there),
-then put its DNS validation record into the command above and redeploy:
+Request a certificate in **us-east-1** (CloudFront only accepts certificates from there)
+and read its DNS validation record. If the record shows as empty, wait a few seconds and run it again:
 
 ```
 aws acm request-certificate --region us-east-1 --domain-name <domain> --subject-alternative-names "*.<domain>" --validation-method DNS
 aws acm describe-certificate --region us-east-1 --certificate-arn <arn> --query "Certificate.DomainValidationOptions[0].ResourceRecord"
 ```
 
-After the certificate shows `ISSUED`, redeploy the site stack with the domain:
+Create the hosted zone together with that validation record:
+
+```
+aws cloudformation deploy --template-file infra/dns.yaml --stack-name static-site-dns --region us-east-2 --parameter-overrides DomainName=<domain> CertValidationName=<name> CertValidationValue=<value>
+```
+
+At your registrar, replace the name servers with the four from the `NameServers` output:
+
+```
+aws cloudformation describe-stacks --stack-name static-site-dns --region us-east-2 --query "Stacks[0].Outputs" --output table
+```
+
+Wait for the certificate to be issued. If it times out, check the name servers have switched, then run it again. ACM can only see the validation record once the name servers have switched over:
+
+```
+aws acm wait certificate-validated --region us-east-1 --certificate-arn <arn>
+```
+
+Redeploy the site stack with the domain:
 
 ```
 aws cloudformation deploy --template-file infra/template.yaml --stack-name static-site --region us-east-2 --parameter-overrides DomainName=<domain> CertificateArn=<arn> HostedZoneId=<HostedZoneId>
