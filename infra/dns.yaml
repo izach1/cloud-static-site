@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Public DNS zone for the static site's custom domain. Kept in its own stack so
+  the name servers never change when the site stack is updated or rebuilt.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+
+Parameters:
+  DomainName:
+    Type: String
+    Description: The domain you bought, without www (for example example.com).
+
+Resources:
+  HostedZone:
+    Type: AWS::Route53::HostedZone
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Answers DNS for the custom domain. The registrar points at its name servers.
+        must: Never replace or delete. A new zone gets new name servers and the domain goes dark.
+    Properties:
+      Name: !Ref DomainName
+      HostedZoneConfig:
+        Comment: !Sub "Public zone for ${DomainName} (static site)"
+
+Outputs:
+  HostedZoneId:
+    Description: Used by the site stack to create records in this zone.
+    Value: !Ref HostedZone
+  NameServers:
+    Description: Enter these four at your registrar.
+    Value: !Join [", ", !GetAtt HostedZone.NameServers]
