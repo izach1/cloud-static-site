@@ -10,7 +10,10 @@ Metadata:
 Parameters:
   GitHubRepo:
     Type: String
-    Description: The only repository allowed to deploy (owner/repo).
+    Description: >-
+      Repository allowed to deploy, in GitHub's immutable form
+      owner@ownerId/repo@repoId (check with
+      gh api repos/OWNER/REPO/actions/oidc/customization/sub).
   BucketName:
     Type: String
     Description: Site bucket (BucketName output of the static site stack).
@@ -64,7 +67,7 @@ Resources:
               - Sid: ClearCache
                 Effect: Allow
                 Action: cloudfront:CreateInvalidation
-                Resource: !Sub arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${DistributionId}"
 
 Outputs:
   DeployRoleArn:
