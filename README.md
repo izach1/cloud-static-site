@@ -3,7 +3,8 @@
 Live: https://d3mayay26j9io0.cloudfront.net
 
 A static site served over HTTPS from a **private** S3 bucket through CloudFront,
-defined entirely in CloudFormation.
+defined entirely in CloudFormation and deployed automatically by GitHub Actions
+using OIDC (no stored AWS keys).
 
 ## Architecture
 
@@ -11,7 +12,12 @@ defined entirely in CloudFormation.
 flowchart LR
     U[Browser] -- HTTPS --> CF[CloudFront<br/>cache + security headers]
     CF -- "signed request (OAC)" --> S3[(S3 bucket<br/>private, encrypted)]
+    GH[GitHub Actions<br/>push to main] -- "sync files<br/>(OIDC role)" --> S3
+    GH -. "invalidate cache" .-> CF
 ```
+
+## Automatic deploys (CI/CD)
+Every push to main that changes `site/` runs a GitHub Actions workflow. It gets temporary AWS credentials through GitHub's OIDC provider, and the role's trust policy only accepts the main branch of this repository. No AWS keys are stored in GitHub; the credentials expire within an hour. The role can do exactly three things: list the bucket, write/delete files, and invalidate the cache.
 
 ## Design decisions
 **Privately hosting vs S3 website hosting**
@@ -34,6 +40,10 @@ flowchart LR
 **Versioning Disabled**
 - **Why:** A versioned bucket is much harder to empty, and emptying is required before the stack can be deleted and git is already keeping every version of the site, so the bucket is just a copy you can rebuild any time.
 - **Trade-off:** You can't instantly roll back a bad upload in S3. You re-sync from git instead.
+
+**Deploy role can't change infrastructure**
+- **Why:** The deploy role is limited to syncing files and invalidating the cache to minimize the blast radius if the workflow were compromised. It cannot modify the infrastructure itself, which is a best practice for least privilege.
+- **Trade-off:** Any changes to the CloudFormation templates must be deployed manually, which adds an extra step to the deployment process but ensures that infrastructure changes are deliberate and controlled.
 
 ## Deploy it yourself
 Requires the AWS CLI, logged in to your AWS project.
@@ -62,20 +72,45 @@ aws s3 sync site s3://<BucketName>
 aws cloudfront create-invalidation --distribution-id <DistributionId> --paths "/*"
 ```
 
+**5. (Optional) Deploy automatically from GitHub.** Look up your repo's OIDC subject prefix (it includes numeric IDs):
+
+```
+gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+```
+
+Create the OIDC provider and deploy role, using the `sub_claim_prefix` value without the leading `repo:`:
+
+```
+aws cloudformation deploy --template-file infra/github-oidc.yaml --stack-name static-site-github-deploy --region us-east-2 --capabilities CAPABILITY_IAM --parameter-overrides GitHubRepo=<owner@id/repo@id> BucketName=<BucketName> DistributionId=<DistributionId>
+```
+
+Then set the repository variables `AWS_ROLE_ARN` (the `DeployRoleArn` output), `SITE_BUCKET` and `DISTRIBUTION_ID`
+with `gh variable set`. After that, every push to `main` that changes `site/` deploys the site and clears the cache.
+
 ## What I learned / a bug I fixed
-###  index page said "404" with a 200 status
+### Index page said "404" with a 200 status
 
-**Symptom:** When testing the site url I discovered a 404 error
+**Symptom:** When testing the site url I discovered a 404 error, even though the page returned a successful 200 status code.
 
-**Investigation:** I looked at the status that was returned and saw a 200, so I knew I got the correct respoonse.
+**Investigation:** I looked at the status that was returned and saw a 200, so I knew the correct file was being served. Then I saw the X-Cache: Hit header and that told me that CloudFront was serving a cached copy.
 
-**Root cause:** It was because the index.html file had the wrong information and the server had that old index file. When I tested the CloudFront showed X-Cache: Hit
+**Root cause:** The index.html in S3 contained the error page's content. I had fixed it locally but hadn't re-uploaded it, and CloudFront was also serving a cached copy.
 
 **Fix:** I uploaded the new index to the s3 bucket and invalidated the distribution so it would update to the new index.html
 
 **Takeaway:** When a page looks wrong, check the status code and cache headers before assuming the code is the problem. CloudFront serves cached copies until you invalidate them.
 
+### GitHub Actions was refused by AWS
+**Symptom:** The GitHub Actions workflow failed with "Not authorized to perform sts:AssumeRoleWithWebIdentity".
+
+**Investigation:** The run log showed that the credentials step tried 12 times before failing. I then checked the trust policy for the deploy role and confirmed the OIDC provider existed. I looked up the AssumeRoleWithWebIdentity event in CloudTrail, which showed AccessDenied and the exact identity GitHub was using to request the role. 
+
+**Root cause:** GitHub uses immutable subjects in the format `owner@id/repo@id`, while the trust policy expected the format `owner/repo`. The condition uses StringEquals which needs an exact match so the name-only value never matched.
+
+**Fix:** I redeployed the stack with the ID-based value as the GitHubRepo parameter, and the template logic stayed the same. Numeric IDs can't be reused, so someone who recreated a repo with the same name couldn't use my role.
+
+**Takeaway:** When IAM says no, find the denied call in CloudTrail. It shows exactly who asked.
 
 ## Next steps
-- CI/CD with GitHub Actions (OIDC, no stored keys)
-- Custom domain
+- Custom domain with an ACM certificate
+- CloudFront access logging
