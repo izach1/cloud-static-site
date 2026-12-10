@@ -10,7 +10,7 @@ tech job search.
 ## Goals
 - In one screen: the role he wants, that he's a new grad who already builds on AWS, and how to contact him.
 - Show support-relevant proof: troubleshooting stories (symptom, evidence, fix) and working under pressure with real people (restaurant management).
-- Contact through Email, Resume (PDF) and LinkedIn, near the top and again at the bottom.
+- Contact through LinkedIn (main button), Resume (PDF) and GitHub, near the top and again at the bottom. No email address on the page: Isaac chose to keep it on LinkedIn only.
 
 ## Non-goals
 - Multiple pages, a blog, a static site generator or a build step.
