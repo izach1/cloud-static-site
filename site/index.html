@@ -78,10 +78,7 @@
       background: var(--ink); border: 2px solid var(--signal);
     }
     .stop.served::before { background: var(--signal); }
-    .stop.skipped { color: var(--muted); }
-    .stop.skipped::before { border-style: dashed; border-color: var(--muted); }
     .stop-name { display: block; font-weight: 600; font-size: 1.15rem; color: #E6EEF5; }
-    .stop.skipped .stop-name { color: var(--muted); }
     .stop-detail { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
     .badge-hit { color: var(--edge); font-weight: 600; }
     .facts { margin: 0 0 1.5rem; padding: 0; list-style: none; }
@@ -182,7 +179,7 @@
             <span class="stop-name">CloudFront</span>
             <span class="stop-detail" id="stop-edge">Checked its cache and returned the page over HTTPS</span>
           </li>
-          <li class="stop" id="stop-s3">
+          <li class="stop served" id="stop-s3">
             <span class="stop-name">S3</span>
             <span class="stop-detail" id="stop-s3-detail">A private bucket in Ohio that only this CloudFront distribution can read</span>
           </li>
@@ -237,22 +234,25 @@
         DFW: "Dallas", IAH: "Houston", ORD: "Chicago", ATL: "Atlanta", MIA: "Miami", IAD: "Washington, DC",
         JFK: "New York", EWR: "Newark", BOS: "Boston", SLC: "Salt Lake City", LAS: "Las Vegas", MSP: "Minneapolis",
         YYZ: "Toronto", YVR: "Vancouver", LHR: "London", FRA: "Frankfurt", CDG: "Paris", NRT: "Tokyo" };
+      if (location.protocol !== "https:") return; // opened locally: keep the static text
       try {
+        // A second HEAD request: it shows which edge serves this visitor and what that edge holds now,
+        // not whether the page load itself was a cache hit (JS can't read the page's own headers).
         const res = await fetch(location.href, { method: "HEAD", cache: "no-store" });
         const pop = res.headers.get("x-amz-cf-pop");
-        if (!pop) return; // not served by CloudFront (e.g. opened locally): keep the static text
+        if (!pop) return; // not served by CloudFront: keep the static text
         const code = pop.slice(0, 3);
         const where = cities[code] ? `${cities[code]} (${pop})` : pop;
-        const hit = /hit/i.test(res.headers.get("x-cache") || "");
+        const cached = /hit/i.test(res.headers.get("x-cache") || "");
         document.getElementById("hero-route").textContent =
-          `This page reached you through CloudFront in ${where}, ${hit ? "from its cache" : "fresh from S3"}.`;
-        document.getElementById("stop-edge").innerHTML =
-          `Edge location ${where}. ` + (hit ? `<span class="badge-hit">Served from cache.</span>` : "Not cached yet, so it asked S3.");
-        if (hit) {
-          document.getElementById("stop-s3").classList.add("skipped");
-          document.getElementById("stop-s3-detail").textContent = "Not needed this time. The edge already had a copy.";
-        } else {
-          document.getElementById("stop-s3").classList.add("served");
+          `This page reached you through CloudFront's edge location in ${where}.`;
+        const edge = document.getElementById("stop-edge");
+        edge.textContent = `Edge location ${where}. `;
+        if (cached) {
+          const badge = document.createElement("span");
+          badge.className = "badge-hit";
+          badge.textContent = "It has this page cached now, so the next visitor nearby won't need S3.";
+          edge.append(badge);
         }
         const nav = performance.getEntriesByType("navigation")[0];
         if (nav) document.getElementById("route-note").textContent =
