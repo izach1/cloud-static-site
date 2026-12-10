@@ -229,5 +229,37 @@
       </nav>
     </footer>
   </div>
+
+  <script>
+    // Read this page's own CloudFront headers (same origin, so they're visible) to fill in the route.
+    async function fillRoute() {
+      const cities = { PHX: "Phoenix", LAX: "Los Angeles", SFO: "San Francisco", SEA: "Seattle", DEN: "Denver",
+        DFW: "Dallas", IAH: "Houston", ORD: "Chicago", ATL: "Atlanta", MIA: "Miami", IAD: "Washington, DC",
+        JFK: "New York", EWR: "Newark", BOS: "Boston", SLC: "Salt Lake City", LAS: "Las Vegas", MSP: "Minneapolis",
+        YYZ: "Toronto", YVR: "Vancouver", LHR: "London", FRA: "Frankfurt", CDG: "Paris", NRT: "Tokyo" };
+      try {
+        const res = await fetch(location.href, { method: "HEAD", cache: "no-store" });
+        const pop = res.headers.get("x-amz-cf-pop");
+        if (!pop) return; // not served by CloudFront (e.g. opened locally): keep the static text
+        const code = pop.slice(0, 3);
+        const where = cities[code] ? `${cities[code]} (${pop})` : pop;
+        const hit = /hit/i.test(res.headers.get("x-cache") || "");
+        document.getElementById("hero-route").textContent =
+          `This page reached you through CloudFront in ${where}, ${hit ? "from its cache" : "fresh from S3"}.`;
+        document.getElementById("stop-edge").innerHTML =
+          `Edge location ${where}. ` + (hit ? `<span class="badge-hit">Served from cache.</span>` : "Not cached yet, so it asked S3.");
+        if (hit) {
+          document.getElementById("stop-s3").classList.add("skipped");
+          document.getElementById("stop-s3-detail").textContent = "Not needed this time. The edge already had a copy.";
+        } else {
+          document.getElementById("stop-s3").classList.add("served");
+        }
+        const nav = performance.getEntriesByType("navigation")[0];
+        if (nav) document.getElementById("route-note").textContent =
+          `This page took ${Math.round(nav.responseStart - nav.requestStart)} ms to start arriving. Filled in from this page's own response headers.`;
+      } catch { /* keep the static text */ }
+    }
+    fillRoute();
+  </script>
 </body>
 </html>
