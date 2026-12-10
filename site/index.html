@@ -3,11 +3,92 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Cloud Site</title>
+  <title>Isaac | Cloud Support Engineer</title>
+  <meta name="description" content="Isaac is a new graduate looking for cloud support roles. He builds and troubleshoots infrastructure on AWS, and this site is one of his projects.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #05080C;     /* blue-black background */
+      --text: #C3CDD7;
+      --muted: #8A97A6;
+      --rule: #142030;
+      --edge: #9ED8FF;    /* headline line 1: the CloudFront edge */
+      --signal: #2FA8F5;  /* the only accent */
+      --depth: #13608F;   /* headline line 3 only: the origin */
+      --display: "Unbounded", "Arial Black", sans-serif;
+      --body: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--ink); color: var(--text); }
+    body { margin: 0; font: 400 1.0625rem/1.6 var(--body); }
+    a { color: var(--edge); text-decoration-color: var(--depth); text-underline-offset: 0.25em; }
+    a:hover { text-decoration-color: var(--signal); }
+    :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 2px; }
+    code { font: 0.92em ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--edge); }
+
+    .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+    .text { max-width: 44rem; }
+
+    header.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.5rem 0; color: var(--muted); font-size: 0.95rem; }
+    header.top nav { display: flex; gap: 1.5rem; }
+    header.top nav a { color: var(--text); text-decoration: none; }
+    header.top nav a:hover { color: var(--edge); }
+
+    .hero {
+      padding: 5rem 0 4.5rem;
+      background: radial-gradient(ellipse 35% 40% at 30% 45%, rgba(47,168,245,.09), transparent);
+    }
+    .hello { margin: 0 0 0.75rem; color: var(--muted); font-size: 1.05rem; }
+    h1 {
+      margin: 0; font: 800 clamp(2.25rem, 8vw, 5rem)/0.95 var(--display);
+      text-transform: uppercase; letter-spacing: -0.01em;
+    }
+    h1 span { display: block; animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+    h1 span:nth-child(1) { color: var(--edge); }
+    h1 span:nth-child(2) { color: var(--signal); animation-delay: .12s; }
+    h1 span:nth-child(3) { color: var(--depth); animation-delay: .24s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(.4em); } }
+    .intro { margin: 1.75rem 0 0; font-size: 1.15rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin-top: 1.75rem; font-weight: 600; }
+    .btn { padding: 0.7rem 1.3rem; border-radius: 4px; background: var(--signal); color: var(--ink); text-decoration: none; }
+    .btn:hover { background: var(--edge); }
+    .hero-route { margin: 2.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
+
+    @media (prefers-reduced-motion: reduce) {
+      h1 span { animation: none; }
+    }
+    @media (max-width: 520px) {
+      header.top { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+      .hero { padding-top: 3rem; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello from S3 + CloudFront</h1>
-  <p>If you can read this over https://, it worked.</p>
-  <p>Deployed by GitHub Actions</p>
+  <div class="wrap">
+    <header class="top">
+      <span>isaacbuilds.dev</span>
+      <nav aria-label="Sections">
+        <a href="#debugging">Debugging</a>
+        <a href="#site">This site</a>
+        <a href="#about">About</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-h">
+        <p class="hello">Hi, I'm Isaac.</p>
+        <h1 id="hero-h"><span>Cloud</span><span>Support</span><span>Engineer</span></h1>
+        <p class="intro text">New grad (TODO-ISAAC-DEGREE). I managed a restaurant while finishing my degree, so I'm used to fixing problems for real people under pressure. Now I build and troubleshoot infrastructure on AWS.</p>
+        <p class="actions">
+          <a class="btn" href="mailto:TODO-ISAAC-EMAIL">Email me</a>
+          <a href="/resume.pdf">Resume</a>
+          <a href="TODO-ISAAC-LINKEDIN">LinkedIn</a>
+        </p>
+        <p class="hero-route" id="hero-route">This page reached you through Amazon CloudFront.</p>
+      </section>
+    </main>
+  </div>
 </body>
 </html>
