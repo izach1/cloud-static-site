@@ -3,11 +3,263 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Cloud Site</title>
+  <title>Isaac | Cloud Support Engineer</title>
+  <meta name="description" content="Isaac is a new graduate looking for cloud support roles. He builds and troubleshoots infrastructure on AWS, and this site is one of his projects.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #05080C;     /* blue-black background */
+      --text: #C3CDD7;
+      --muted: #8A97A6;
+      --rule: #142030;
+      --edge: #9ED8FF;    /* headline line 1: the CloudFront edge */
+      --signal: #2FA8F5;  /* the only accent */
+      --depth: #186C9F;   /* headline line 3 only: the origin */
+      --display: "Unbounded", "Arial Black", sans-serif;
+      --body: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--ink); color: var(--text); }
+    body { margin: 0; font: 400 1.0625rem/1.6 var(--body); }
+    a { color: var(--edge); text-decoration-color: var(--depth); text-underline-offset: 0.25em; }
+    a:hover { text-decoration-color: var(--signal); }
+    :focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; border-radius: 2px; }
+    code { font: 0.92em ui-monospace, "Cascadia Code", Consolas, monospace; color: var(--edge); }
+
+    .wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem; }
+    .text { max-width: 44rem; }
+
+    header.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.5rem 0; color: var(--muted); font-size: 0.95rem; }
+    header.top nav { display: flex; gap: 1.5rem; }
+    header.top nav a { color: var(--text); text-decoration: none; }
+    header.top nav a:hover { color: var(--edge); }
+
+    .hero {
+      padding: 5rem 0 4.5rem;
+      background: radial-gradient(ellipse 35% 40% at 30% 45%, rgba(47,168,245,.09), transparent);
+    }
+    .hello { margin: 0 0 0.75rem; color: var(--muted); font-size: 1.05rem; }
+    h1 {
+      margin: 0; font: 800 clamp(2.25rem, 8vw, 5rem)/0.95 var(--display);
+      text-transform: uppercase; letter-spacing: -0.01em;
+    }
+    h1 span { display: block; animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+    h1 span:nth-child(1) { color: var(--edge); }
+    h1 span:nth-child(2) { color: var(--signal); animation-delay: .12s; }
+    h1 span:nth-child(3) { color: var(--depth); animation-delay: .24s; }
+    @keyframes rise { from { opacity: 0; transform: translateY(.4em); } }
+    .intro { margin: 1.75rem 0 0; font-size: 1.15rem; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin-top: 1.75rem; font-weight: 600; }
+    .btn { padding: 0.7rem 1.3rem; border-radius: 4px; background: var(--signal); color: var(--ink); text-decoration: none; }
+    .btn:hover { background: var(--edge); }
+    .hero-route { margin: 2.25rem 0 0; color: var(--muted); font-size: 0.95rem; }
+
+    section.block { padding: 4.5rem 0; border-top: 1px solid var(--rule); }
+    h2 { margin: 0 0 2rem; font: 600 clamp(1.4rem, 3vw, 1.9rem)/1.2 var(--display); color: #E6EEF5; }
+    h3 { margin: 0; font-size: 1.3rem; font-weight: 600; color: #E6EEF5; line-height: 1.3; }
+    p { margin: 0 0 1rem; }
+    .muted { color: var(--muted); }
+
+    /* Problems I've debugged */
+    .story { padding: 1.75rem 0; border-top: 1px solid var(--rule); }
+    .service { margin: 0.35rem 0 1rem; color: var(--muted); font-size: 0.95rem; }
+    .story dl { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.5rem 1rem; margin: 0; }
+    .story dt { color: var(--signal); font-weight: 600; }
+    .story dd { margin: 0; }
+
+    /* This site: the route */
+    ol.route { list-style: none; margin: 2.5rem 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
+    ol.route::before { content: ""; position: absolute; left: 0.6rem; right: calc(25% - 0.6rem); top: 0.5rem; height: 2px; background: var(--signal); }
+    .stop { position: relative; padding: 2.1rem 1.25rem 0 0; }
+    .stop::before {
+      content: ""; position: absolute; left: 0; top: 0; width: 1.1rem; height: 1.1rem; border-radius: 50%;
+      background: var(--ink); border: 2px solid var(--signal);
+    }
+    .stop.served::before { background: var(--signal); }
+    .stop-name { display: block; font-weight: 600; font-size: 1.15rem; color: #E6EEF5; }
+    .stop-detail { display: block; margin-top: 0.3rem; color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+    .badge-hit { color: var(--edge); font-weight: 600; }
+    .facts { margin: 0 0 1.5rem; padding: 0; list-style: none; }
+    .facts li { padding: 0.75rem 0; border-top: 1px solid var(--rule); }
+    .facts li:last-child { border-bottom: 1px solid var(--rule); }
+    .facts strong { color: #E6EEF5; font-weight: 600; }
+    .links { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; font-weight: 600; }
+
+    /* About */
+    .skills { display: grid; grid-template-columns: repeat(2, minmax(0, 22rem)); gap: 1.5rem 3rem; margin-top: 2rem; }
+    .skills h3 { font-size: 1rem; color: var(--signal); margin-bottom: 0.5rem; }
+    .skills ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+    .skills li { padding: 0.25rem 0.7rem; border: 1px solid var(--rule); border-radius: 4px; font-size: 0.95rem; }
+
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 2.5rem 0 3.5rem; border-top: 1px solid var(--rule); color: var(--muted); }
+    footer nav { display: flex; gap: 1.75rem; font-weight: 600; }
+
+    @media (max-width: 760px) {
+      ol.route { grid-template-columns: 1fr; gap: 1.5rem; padding-left: 2rem; }
+      ol.route::before { left: 0.5rem; right: auto; top: 0.5rem; bottom: 1.5rem; width: 2px; height: auto; }
+      .stop { padding: 0; }
+      .stop::before { left: -2rem; top: 0.2rem; }
+      .story dl { grid-template-columns: 1fr; gap: 0.1rem; }
+      .story dd { margin-bottom: 0.6rem; }
+      .skills { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      h1 span { animation: none; }
+    }
+    @media (max-width: 520px) {
+      header.top { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+      .hero { padding-top: 3rem; }
+    }
+  </style>
 </head>
 <body>
-  <h1>Hello from S3 + CloudFront</h1>
-  <p>If you can read this over https://, it worked.</p>
-  <p>Deployed by GitHub Actions</p>
+  <div class="wrap">
+    <header class="top">
+      <span>isaacbuilds.dev</span>
+      <nav aria-label="Sections">
+        <a href="#debugging">Debugging</a>
+        <a href="#site">This site</a>
+        <a href="#about">About</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-h">
+        <p class="hello">Hi, I'm Isaac.</p>
+        <h1 id="hero-h"><span>Cloud</span><span>Support</span><span>Engineer</span></h1>
+        <p class="intro text">I'm finishing my B.S. in Information Technology at Arizona State University while working as a restaurant shift manager, so I'm used to fixing problems for real people under pressure. Now I build and troubleshoot infrastructure on AWS.</p>
+        <p class="actions">
+          <a class="btn" href="https://www.linkedin.com/in/isaac-smith-155ab9453/">Connect on LinkedIn</a>
+          <a href="/resume.pdf">Resume (PDF)</a>
+          <a href="https://github.com/izach1">GitHub</a>
+        </p>
+        <p class="hero-route" id="hero-route">This page reached you through Amazon CloudFront.</p>
+      </section>
+
+      <section class="block" id="debugging" aria-labelledby="debugging-h">
+        <h2 id="debugging-h">Problems I've debugged</h2>
+        <div class="text">
+          <article class="story">
+            <h3>The 404 page that returned 200</h3>
+            <p class="service">Amazon CloudFront</p>
+            <dl>
+              <dt>Symptom</dt><dd>The home page showed "404" text, but the server answered with status 200.</dd>
+              <dt>Evidence</dt><dd>The <code>X-Cache: Hit</code> header showed CloudFront was serving an old copy. I had fixed the file locally but never uploaded it.</dd>
+              <dt>Fix</dt><dd>Re-uploaded the file and invalidated the cache.</dd>
+            </dl>
+          </article>
+          <article class="story">
+            <h3>AWS refused GitHub Actions</h3>
+            <p class="service">IAM and OIDC</p>
+            <dl>
+              <dt>Symptom</dt><dd>The deploy workflow couldn't assume its AWS role.</dd>
+              <dt>Evidence</dt><dd>CloudTrail showed the exact identity GitHub sent: an ID-based subject, not the <code>owner/repo</code> name my trust policy expected.</dd>
+              <dt>Fix</dt><dd>Redeployed the trust policy with the ID-based value, which also means a recreated repo with the same name can't use my role.</dd>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <section class="block" id="site" aria-labelledby="site-h">
+        <h2 id="site-h">This site</h2>
+        <p class="text">A static site on a custom domain, served from a private S3 bucket through CloudFront. The infrastructure is written in CloudFormation, and every change to the site deploys itself from GitHub.</p>
+        <ol class="route" aria-label="How this page got to you">
+          <li class="stop served">
+            <span class="stop-name">You</span>
+            <span class="stop-detail">Your browser asked for isaacbuilds.dev</span>
+          </li>
+          <li class="stop served">
+            <span class="stop-name">Route 53</span>
+            <span class="stop-detail">Answered with the address of a nearby CloudFront edge</span>
+          </li>
+          <li class="stop served">
+            <span class="stop-name">CloudFront</span>
+            <span class="stop-detail" id="stop-edge">Checked its cache and returned the page over HTTPS</span>
+          </li>
+          <li class="stop served" id="stop-s3">
+            <span class="stop-name">S3</span>
+            <span class="stop-detail" id="stop-s3-detail">A private bucket in Ohio that only this CloudFront distribution can read</span>
+          </li>
+        </ol>
+        <p class="muted text" id="route-note">When this page is served by CloudFront, the steps above are filled in from its own response headers.</p>
+        <ul class="facts text">
+          <li><strong>No public bucket.</strong> CloudFront signs its requests to S3 with Origin Access Control, and the bucket policy only trusts this one distribution.</li>
+          <li><strong>No stored AWS keys.</strong> GitHub Actions gets short-lived credentials through OIDC, and the role can only sync files and clear the cache.</li>
+          <li><strong>Templates are checked before they merge.</strong> cfn-lint runs on every pull request. I proved it with a deliberately broken template.</li>
+          <li><strong>Access logs stay private.</strong> They go to a separate encrypted bucket and are deleted after 30 days, since they hold visitor IP addresses.</li>
+        </ul>
+        <p class="links">
+          <a href="https://github.com/izach1/cloud-static-site">See the code</a>
+          <a href="https://github.com/izach1/cloud-static-site#design-decisions">Read the design decisions</a>
+        </p>
+        <p class="text">Next, I'm querying the access logs with Athena, adding alarms and a budget, and building a visitor counter with Lambda, API Gateway and DynamoDB.</p>
+      </section>
+
+      <section class="block" id="about" aria-labelledby="about-h">
+        <h2 id="about-h">About</h2>
+        <div class="text">
+          <p>As a shift manager, I lead night crews of 10 to 15 people. That job taught me most of what support work asks for: calming down upset customers and fixing what went wrong, deciding what's urgent in the middle of a rush, tracking down why the end-of-night numbers don't add up, and training new staff until they can handle things on their own. I've done it while carrying a full course load toward my B.S. in Information Technology.</p>
+          <p>Now I'm applying the same habits to cloud infrastructure: read the evidence, find the cause, fix it, and write down what happened.</p>
+        </div>
+        <div class="skills">
+          <div>
+            <h3>AWS I've used</h3>
+            <ul><li>S3</li><li>CloudFront</li><li>Route 53</li><li>ACM</li><li>IAM</li><li>CloudFormation</li><li>CloudTrail</li><li>CloudWatch Logs</li></ul>
+          </div>
+          <div>
+            <h3>Tools</h3>
+            <ul><li>Git</li><li>GitHub Actions</li><li>AWS CLI</li><li>cfn-lint</li><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>&copy; 2026 Isaac</span>
+      <nav aria-label="Contact">
+        <a href="https://www.linkedin.com/in/isaac-smith-155ab9453/">LinkedIn</a>
+        <a href="/resume.pdf">Resume</a>
+        <a href="https://github.com/izach1/cloud-static-site">Source</a>
+      </nav>
+    </footer>
+  </div>
+
+  <script>
+    // Read this page's own CloudFront headers (same origin, so they're visible) to fill in the route.
+    async function fillRoute() {
+      const cities = { PHX: "Phoenix", LAX: "Los Angeles", SFO: "San Francisco", SEA: "Seattle", DEN: "Denver",
+        DFW: "Dallas", IAH: "Houston", ORD: "Chicago", ATL: "Atlanta", MIA: "Miami", IAD: "Washington, DC",
+        JFK: "New York", EWR: "Newark", BOS: "Boston", SLC: "Salt Lake City", LAS: "Las Vegas", MSP: "Minneapolis",
+        YYZ: "Toronto", YVR: "Vancouver", LHR: "London", FRA: "Frankfurt", CDG: "Paris", NRT: "Tokyo" };
+      if (location.protocol !== "https:") return; // opened locally: keep the static text
+      try {
+        // A second HEAD request: it shows which edge serves this visitor and what that edge holds now,
+        // not whether the page load itself was a cache hit (JS can't read the page's own headers).
+        const res = await fetch(location.href, { method: "HEAD", cache: "no-store" });
+        const pop = res.headers.get("x-amz-cf-pop");
+        if (!pop) return; // not served by CloudFront: keep the static text
+        const code = pop.slice(0, 3);
+        const where = cities[code] ? `${cities[code]} (${pop})` : pop;
+        const cached = /hit/i.test(res.headers.get("x-cache") || "");
+        document.getElementById("hero-route").textContent =
+          `This page reached you through CloudFront's edge location in ${where}.`;
+        const edge = document.getElementById("stop-edge");
+        edge.textContent = `Edge location ${where}. `;
+        if (cached) {
+          const badge = document.createElement("span");
+          badge.className = "badge-hit";
+          badge.textContent = "It has this page cached now, so the next visitor nearby won't need S3.";
+          edge.append(badge);
+        }
+        const nav = performance.getEntriesByType("navigation")[0];
+        if (nav) document.getElementById("route-note").textContent =
+          `This page took ${Math.round(nav.responseStart - nav.requestStart)} ms to start arriving. Filled in from this page's own response headers.`;
+      } catch { /* keep the static text */ }
+    }
+    fillRoute();
+  </script>
 </body>
 </html>
