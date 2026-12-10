@@ -4,7 +4,7 @@
 
 Live: https://isaacbuilds.dev
 
-A static site served over HTTPS on a custom domain from a **private** S3 bucket through CloudFront. Everything except the certificate (bucket, CDN, DNS, deploy role) is defined in CloudFormation and deployed automatically by GitHub Actions using OIDC (no stored AWS keys).
+A static site served over HTTPS on a custom domain from a **private** S3 bucket through CloudFront. The bucket, CDN, DNS and deploy role are defined in CloudFormation (everything except the certificate and log delivery setup) and deployed automatically by GitHub Actions using OIDC (no stored AWS keys). Template changes are checked automatically by cfn-lint in CI, and I proved the gate works by opening a pull request with a deliberately broken template.
 
 ## Architecture
 
@@ -48,8 +48,8 @@ Every push to main that changes `site/` runs a GitHub Actions workflow. It gets 
 - **Why:** The deploy role is limited to syncing files and invalidating the cache to minimize the blast radius if the workflow were compromised. It cannot modify the infrastructure itself, which is a best practice for least privilege.
 - **Trade-off:** Any changes to the CloudFormation templates must be deployed manually, which adds an extra step to the deployment process but ensures that infrastructure changes are deliberate and controlled.
 
-**Certificate is the only resource in us-east-1**
-- **Why:** Since CloudFront requires SSL/TLS certificates to be in the us-east-1 region, the certificate must be created there. Everything else stays in us-east-2, which is the only Region my AWS project allows.
+**Certificate has to be in us-east-1**
+- **Why:** Since CloudFront requires SSL/TLS certificates to be in the us-east-1 region, the certificate must be created there. Apart from it and the log delivery setup, everything stays in us-east-2, the only Region my AWS project allows.
 - **Trade-off:** The certificate is managed outside of the main CloudFormation stack, which means that it requires separate handling for creation, validation, and deletion. 
 
 **Wildcard certificate (`isaacbuilds.dev` + `*.isaacbuilds.dev`)**
@@ -59,6 +59,10 @@ Every push to main that changes `site/` runs a GitHub Actions workflow. It gets 
   share the same DNS validation record, so one record validates the whole
   certificate.
 - **Trade-off:** The certificate vouches for any subdomain, not just the ones I run. Larger organizations often list each name to keep that trust narrow. ACM never lets the private key leave AWS, so the risk is low for a personal site.
+
+**Log delivery set up with the CLI in us-east-1**
+- **Why:** CloudFront log delivery can only be set up in us-east-1, and the project's guardrail policy blocks all CloudFormation there, so the three logging resources were created with the CLI.
+- **Trade-off:** They are managed outside of the main CloudFormation stack, and are not infrastructure as code. They also need to be manually deleted when no longer needed.
 
 ## Deploy it yourself
 Requires the AWS CLI, logged in to your AWS project.
@@ -104,8 +108,7 @@ with `gh variable set`. After that, every push to `main` that changes `site/` de
 
 **6. (Optional) Use your own domain.**
 
-Request a certificate in **us-east-1** (CloudFront only accepts certificates from there)
-and read its DNS validation record. If the record shows as empty, wait a few seconds and run it again:
+Request a certificate in **us-east-1** (CloudFront only accepts certificates from there) and read its DNS validation record. If the record shows as empty, wait a few seconds and run it again:
 
 ```
 aws acm request-certificate --region us-east-1 --domain-name <domain> --subject-alternative-names "*.<domain>" --validation-method DNS
@@ -136,6 +139,31 @@ Redeploy the site stack with the domain:
 aws cloudformation deploy --template-file infra/template.yaml --stack-name static-site --region us-east-2 --parameter-overrides DomainName=<domain> CertificateArn=<arn> HostedZoneId=<HostedZoneId>
 ```
 
+**7. (Optional) Set up access logging.**
+
+CloudFront log delivery can only be set up in **us-east-1**, and the project's guardrail policy blocks CloudFormation there, so these three resources are created with the CLI. First look up the two ARNs you need:
+
+```
+aws cloudfront get-distribution --id <DistributionId> --query "Distribution.ARN" --output text
+aws cloudformation describe-stacks --stack-name static-site --region us-east-2 --query "Stacks[0].Outputs[?OutputKey=='LogBucketArn'].OutputValue" --output text
+```
+
+Create the **source** (what to log), the **destination** (where logs go), and the **delivery** that connects them:
+
+```
+aws logs put-delivery-source --region us-east-1 --name static-site-cloudfront --resource-arn <distribution ARN> --log-type ACCESS_LOGS
+aws logs put-delivery-destination --region us-east-1 --name static-site-s3 --delivery-destination-configuration destinationResourceArn=<log bucket ARN>
+aws logs create-delivery --region us-east-1 --delivery-source-name static-site-cloudfront --delivery-destination-arn arn:aws:logs:us-east-1:<account-id>:delivery-destination:static-site-s3
+```
+
+The destination ARN in the last command is built from the name given in the second command (`static-site-s3`). To print it instead:
+
+```
+aws logs describe-delivery-destinations --region us-east-1 --query "deliveryDestinations[?name=='static-site-s3'].arn" --output text
+```
+
+Logs appear in the log bucket within a few minutes. They're deleted automatically after 30 days.
+
 ## What I learned / a bug I fixed
 ### Index page said "404" with a 200 status
 
@@ -159,6 +187,3 @@ aws cloudformation deploy --template-file infra/template.yaml --stack-name stati
 **Fix:** I redeployed the stack with the ID-based value as the GitHubRepo parameter, and the template logic stayed the same. Numeric IDs can't be reused, so someone who recreated a repo with the same name couldn't use my role.
 
 **Takeaway:** When IAM says no, find the denied call in CloudTrail. It shows exactly who asked.
-
-## Next steps
-- CloudFront access logging
