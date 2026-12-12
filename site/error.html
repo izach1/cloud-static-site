@@ -6,29 +6,29 @@
   <title>Page not found | isaacbuilds.dev</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@800&family=Hanken+Grotesk:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    :root { --ink: #05080C; --text: #C3CDD7; --muted: #8A97A6; --edge: #9ED8FF; --signal: #2FA8F5; }
+    :root { --paper: #151C23; --ink: #D6DEE5; --accent: #7DB9E8; }
+    h1 { color: #FFFFFF; }
     * { box-sizing: border-box; }
-    html { background: var(--ink); color: var(--text); }
+    html { background: var(--paper); color: var(--ink); }
     body {
       margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem;
-      font: 400 1.0625rem/1.6 "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
-      background: radial-gradient(ellipse 40% 40% at 50% 45%, rgba(47,168,245,.08), transparent);
+      font: 400 1.0625rem/1.6 "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+      border-top: 4px solid var(--accent);
     }
-    main { max-width: 36rem; }
-    h1 { margin: 0 0 1rem; font: 800 clamp(1.9rem, 6vw, 3.25rem)/1.05 "Unbounded", "Arial Black", sans-serif; color: var(--edge); }
-    p { margin: 0 0 1.75rem; }
-    a { display: inline-block; padding: 0.7rem 1.3rem; border-radius: 4px; background: var(--signal); color: var(--ink); font-weight: 600; text-decoration: none; }
-    a:hover { background: var(--edge); }
-    a:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
+    main { max-width: 32rem; }
+    h1 { margin: 0 0 0.75rem; font-size: 2rem; line-height: 1.2; font-weight: 600; }
+    p { margin: 0 0 1rem; }
+    a { color: var(--accent); font-weight: 600; text-underline-offset: 0.2em; }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
   </style>
 </head>
 <body>
   <main>
     <h1>This page isn't here.</h1>
     <p>Check the address, or go back to the home page.</p>
-    <a href="/">Go to the home page</a>
+    <p><a href="/">Go to the home page</a></p>
   </main>
 </body>
 </html>
